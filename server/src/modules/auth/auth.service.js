@@ -8,7 +8,6 @@ const {
   generateAccessToken,
   generateRefreshToken,
   hashToken,
-  verifyAccessToken,
 } = require("../../utils/token");
 
 const createSession = async (user) => {

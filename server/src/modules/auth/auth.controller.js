@@ -34,7 +34,7 @@ const register = async (req, res, next) => {
       });
     }
 
-    next(error);
+    return next(error);
   }
 };
 
@@ -76,7 +76,7 @@ const login = async (req, res, next) => {
       });
     }
 
-    next(error);
+    return next(error);
   }
 };
 
@@ -120,7 +120,7 @@ const refresh = async (req, res, next) => {
 
 const logout = async (req, res, next) => {
   try {
-    await authService.logout(req.cookies.refreshToken);
+    await authService.logout(req.cookies?.refreshToken);
 
     res.clearCookie("refreshToken", clearRefreshCookieOptions());
 

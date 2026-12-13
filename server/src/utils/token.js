@@ -5,7 +5,7 @@ const generateAccessToken = (user) => {
   return jwt.sign(
     {
       sub: user._id.toString(),
-      role: user.role,
+      // role: user.role,
     },
     process.env.ACCESS_TOKEN_SECRET,
     {
