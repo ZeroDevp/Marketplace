@@ -1,22 +1,53 @@
+import { apiRequest } from "./api";
+import { tokenService } from "./token.service";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
-export async function login(email: string, password: string) {
-  const response = await fetch(`${API_URL}/auth/login`, {
+let refreshPromise: Promise<string> | null = null;
+
+export type AuthUser = {
+  id: string;
+  fullName: string;
+  email: string;
+  role: "customer" | "seller" | "admin";
+};
+
+type AuthResponseData = {
+  user?: AuthUser;
+  accessToken: string;
+} & Partial<AuthUser>;
+
+export async function login(
+  email: string,
+  password: string,
+): Promise<AuthUser> {
+  const result = await apiRequest<{
+    success: boolean;
+    data: AuthResponseData;
+  }>("/auth/login", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
+    body: {
+      email,
+      password,
     },
-    credentials: "include",
-    body: JSON.stringify({ email, password }),
   });
 
-  const result = await response.json();
+  const { user, accessToken } = result.data;
 
-  if (!response.ok) {
-    throw new Error(result.message || "Login failed");
+  if (!accessToken) {
+    throw new Error("Access token is missing");
   }
 
-  return result.data;
+  const authUser: AuthUser = user ?? {
+    id: result.data.id!,
+    fullName: result.data.fullName!,
+    email: result.data.email!,
+    role: result.data.role!,
+  };
+
+  tokenService.setAccessToken(accessToken);
+
+  return authUser;
 }
 
 export async function register(data: {
@@ -24,19 +55,47 @@ export async function register(data: {
   email: string;
   password: string;
 }) {
-  const response = await fetch(`${API_URL}/auth/register`, {
+  const result = await apiRequest<{
+    success: boolean;
+    data: AuthUser;
+  }>("/auth/register", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(data),
+    body: data,
   });
 
-  const result = await response.json();
+  return result.data;
+}
 
-  if (!response.ok) {
-    throw new Error(result.message || "Register failed");
+export async function refresh(): Promise<string> {
+  if (!refreshPromise) {
+    refreshPromise = (async () => {
+      try {
+        const result = await apiRequest<{
+          success: boolean;
+          data: {
+            accessToken: string;
+          };
+        }>("/auth/refresh", {
+          method: "POST",
+        });
+
+        const accessToken = result.data.accessToken;
+
+        if (!accessToken) {
+          throw new Error("Access token is missing");
+        }
+
+        tokenService.setAccessToken(accessToken);
+
+        return accessToken;
+      } catch (error) {
+        tokenService.clearAccessToken();
+        throw error;
+      }
+    })().finally(() => {
+      refreshPromise = null;
+    });
   }
 
-  return result.data;
+  return refreshPromise;
 }
