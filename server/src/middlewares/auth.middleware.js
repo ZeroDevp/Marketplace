@@ -47,6 +47,7 @@ const authenticate = async (req, res, next) => {
     // Luôn lấy thông tin Role mới nhất từ Database
     req.user = {
       id: user._id.toString(),
+      fullName: user.fullName,
       email: user.email,
       role: user.role,
     };

@@ -1,6 +1,6 @@
 # Marketplace — Project Overview
 
-> Tài liệu tổng quan dự án. Cập nhật lần gần nhất: 2026-12-13.
+> Tài liệu tổng quan dự án. Cập nhật lần gần nhất: 2026-12-28.
 
 ## 1. Mục tiêu
 
@@ -30,7 +30,7 @@ Role chuẩn trong hệ thống: `customer`, `seller`, `admin` (lowercase).
 
 Đã chọn MongoDB + Mongoose. MySQL + Prisma không thuộc kiến trúc hiện tại.
 
-## 4. Trạng thái tại 2026-12-13
+## 4. Trạng thái tại 2026-12-28
 
 ### Đã triển khai / đã xác nhận
 
@@ -42,6 +42,13 @@ Role chuẩn trong hệ thống: `customer`, `seller`, `admin` (lowercase).
 - Error middleware, CORS/Cookie, Rate Limit và các phần rà soát bảo mật liên quan đã được người phát triển xác nhận đã kiểm tra.
 - Sáu kiểm thử bảo mật Authentication đã được báo cáo thành công: rotation, reuse detection, revoke sessions on reuse, expired refresh token, logout revocation, blocked account refresh denial.
 
+- Login UI, Current User API (`GET /api/users/me` trả id, fullName, email, role), AuthProvider và useAuth; khôi phục phiên khi reload.
+- Access Token trong memory, single-flight refresh, retry GET được bảo vệ tối đa một lần, xóa auth state khi refresh thất bại.
+- Logout và điều phối refresh/logout trong cùng tab; người phát triển xác nhận kiểm thử thành công và đăng nhập lại được.
+- Protected Routes và RBAC Frontend/Backend cho Admin và Customer được người phát triển xác nhận PASS. Seller Layout/API đã theo thiết kế nhưng chưa xác nhận kiểm thử với tài khoản Seller hợp lệ.
+
+> Các kết quả Frontend/RBAC mới dựa trên xác nhận kiểm thử của người phát triển trên máy local ngày 2026-12-28. Mã nguồn RAR gốc không chứa toàn bộ chỉnh sửa sau đó; bộ tài liệu này là bản cập nhật để đối chiếu với code local.
+
 ### Đã thống nhất / thiết kế, chưa đồng nghĩa đã lập trình
 
 - Seller Registration & Approval.
@@ -51,7 +58,9 @@ Role chuẩn trong hệ thống: `customer`, `seller`, `admin` (lowercase).
 
 ### Chưa xác nhận hoàn thành
 
-- Authentication Frontend, Auth Context và frontend role guards.
+- Register UI (API register đã có), kiểm thử tài khoản Seller hợp lệ, xác thực liên tab và hardening production.
+- Dọn các nút/route kiểm thử Authentication và log debug; cần xác nhận sau khi thực hiện.
+- Phase 3: chốt chính sách Seller Application, cardinality User–Store, hồ sơ và transaction trước khi tạo Model.
 - Seller Approval end-to-end.
 - Các nghiệp vụ Store, Product, Cart, Checkout, Order, Payment, Review và Notification.
 

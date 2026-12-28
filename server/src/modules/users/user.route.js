@@ -26,4 +26,11 @@ router.get("/seller", authenticate, authorize("seller"), (req, res) => {
   });
 });
 
+router.get("/customer", authenticate, authorize("customer"), (req, res) => {
+  res.json({
+    success: true,
+    message: "Welcome Customer",
+  });
+});
+
 module.exports = router;

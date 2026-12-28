@@ -1,6 +1,6 @@
 # Authentication
 
-> Mô tả luồng Authentication hiện tại. Cập nhật: 2026-12-13.
+> Mô tả luồng Authentication hiện tại. Cập nhật: 2026-12-28.
 
 ## 1. Mô hình token
 
@@ -39,7 +39,7 @@
 2. `authenticate` kiểm tra header và verify JWT với issuer/audience/HS256.
 3. Backend tìm User theo `sub`.
 4. Từ chối nếu User không tồn tại hoặc `status !== "active"`.
-5. Lấy Role mới nhất từ Database và gắn `req.user` gồm `id`, `email`, `role`.
+5. Lấy Role mới nhất từ Database và gắn `req.user` gồm `id`, `fullName`, `email`, `role`.
 6. Middleware authorization/ownership tiếp tục kiểm tra quyền endpoint.
 
 ## 4. Refresh flow
@@ -64,6 +64,9 @@ Client phải triển khai single-flight refresh: nhiều API cùng nhận lỗi
 - Thu hồi session hiện tại nếu còn active.
 - Clear cookie.
 - Service có thể no-op khi không có token; controller nên truy cập cookie an toàn.
+- Client xóa Access Token, chặn refresh mới và chờ login/refresh đang chạy bằng Promise.allSettled trước khi gọi Logout. Token và User cũ không được khôi phục bởi kết quả đến muộn.
+- Nếu Logout lỗi mạng: xóa auth state cục bộ nhưng chưa xác nhận session Backend bị thu hồi; cho phép thử lại.
+- Logout không làm JWT đã phát hành mất hiệu lực ngay lập tức; JWT có thể hợp lệ đến khi hết hạn nếu User vẫn active.
 
 ## 6. Error behavior đã được xác nhận trong test
 
@@ -74,15 +77,30 @@ Client phải triển khai single-flight refresh: nhiều API cùng nhận lỗi
 | Tài khoản bị khóa khi refresh | 403 |
 | Tài khoản không active khi gọi protected API | 401 theo middleware hiện tại |
 
-## 7. Frontend requirements (chưa triển khai)
+## 7. Frontend Authentication (đã triển khai và kiểm thử trong cùng tab)
 
-- Giữ Access Token trong memory.
-- Không lưu Access Token hoặc Refresh Token vào localStorage/sessionStorage.
-- Dùng `credentials: "include"` hoặc cấu hình tương đương khi gọi refresh/logout.
-- Tạo single-flight refresh để tránh refresh đồng thời.
-- Nếu refresh thất bại, xóa auth state phía Client và yêu cầu đăng nhập lại.
-- Tránh vòng lặp retry vô hạn khi API trả 401.
-- Auth state không phải nguồn phân quyền cuối cùng; Backend vẫn xác thực mọi request.
+- AuthProvider/useAuth quản lý user, status (loading/authenticated/unauthenticated), login/logout và lỗi logout.
+- Khi tải lại trang: refresh → getMe → cập nhật user. Nếu không xác thực được, clear state.
+- `GET /api/users/me` trả id, fullName, email, role từ Backend.
+- TokenService giữ Access Token trong memory; không lưu token vào localStorage/sessionStorage. Session/token version tránh retry bằng phiên mới và tránh refresh dư do 401 đến muộn.
+- API Client phân biệt protected request bằng `requiresAuth`. GET protected 401 refresh và retry tối đa một lần; 403 không refresh. Auth/public API không tự refresh. Protected write mặc định không retry.
+- Khi refresh thất bại hoặc retry tiếp tục trả 401 đối với token hiện hành, xóa auth state và thông báo Auth Context. Lỗi mạng cũng có thể dẫn đến trạng thái chưa xác thực phía Client; không đồng nghĩa session server đã revoke.
+- RequireAuth chờ loading, điều hướng guest về /login và từ chối role không phù hợp. Backend vẫn là nguồn quyết định cuối cùng, lấy role mới nhất từ Database.
+
+### Kiểm thử được người phát triển xác nhận (2026-12-28)
+
+- Login và getMe (200, đầy đủ thông tin).
+- Reload: refresh 200 và /me 200.
+- Logout thường, refresh/logout đồng thời, reload sau logout và đăng nhập lại.
+- 5 protected request nhận 401, một refresh, 5 retry thành công (fulfilled).
+- Refresh Cookie bị xóa: 5 request rejected, đăng nhập lại thành công.
+- Frontend RBAC và Backend RBAC Admin/Customer PASS theo xác nhận.
+
+### Còn lại
+
+- Register UI, kiểm thử Seller hợp lệ sau approval, đồng bộ nhiều tab; không khẳng định single-flight liên tab.
+- Sau Admin Approval, Backend thấy role mới ngay ở request kế tiếp; Frontend cần cập nhật getMe/AuthContext (thiết kế trong Phase 3) thay vì tự sửa role.
+- Rà soát production cookies/CORS/CSRF và các lỗi mạng.
 
 ## 8. Environment and deployment
 

@@ -1,6 +1,6 @@
 # Architecture
 
-> Kiến trúc mục tiêu và cấu trúc hiện trạng. Cập nhật: 2026-12-13.
+> Kiến trúc mục tiêu và cấu trúc hiện trạng. Cập nhật: 2026-12-28.
 
 ## 1. Tổng quan
 
@@ -55,6 +55,7 @@ server/src/
 ├── modules/users/
 ├── middlewares/
 │   ├── auth.middleware.js
+│   ├── role.middleware.js
 │   └── error.middleware.js
 ├── utils/
 │   ├── token.js
@@ -68,26 +69,38 @@ Các module nghiệp vụ khác sẽ được bổ sung theo cùng quy ước kh
 
 ## 4. Frontend architecture
 
-Cấu trúc hiện được định hướng:
+Cấu trúc đã hướng dẫn triển khai và được kiểm thử protected routes/RBAC theo xác nhận người phát triển:
 
 ```text
 client/src/
 ├── app/
+│   ├── layout.tsx                  # Root Layout chứa AuthProvider
+│   ├── login/page.tsx
+│   └── (protected)/
+│       ├── layout.tsx              # RequireAuth
+│       ├── account/
+│       │   ├── page.tsx            # Server wrapper; instant = false nếu cần
+│       │   └── account-client.tsx
+│       ├── customer/               # layout giới hạn role customer
+│       ├── seller/                 # layout giới hạn role seller
+│       └── admin/                  # layout giới hạn role admin
 ├── features/auth/
+│   ├── auth.context.tsx
+│   └── require-auth.tsx
 ├── services/
 │   ├── api.ts
-│   └── auth.service.ts
+│   ├── auth.service.ts
+│   └── token.service.ts
 ├── store/
 └── types/
 ```
 
-- `app/`: Next.js routes/layouts.
-- `features/`: code theo feature/domain.
-- `services/`: giao tiếp API.
-- `store/`: state dùng chung khi cần.
-- `types/`: kiểu dữ liệu dùng chung phía Client.
-
-Access Token chỉ được giữ trong bộ nhớ ứng dụng; không lưu trong localStorage. Refresh Token do Backend quản lý qua HttpOnly Cookie.
+- Root Layout giữ là Server Component; AuthProvider là Client Component.
+- Access Token trong memory; Refresh Token trong HttpOnly Cookie.
+- Protected API Client dùng `requiresAuth: true` trong trình duyệt sau khi AuthProvider khởi tạo; public API không tự refresh.
+- RequireAuth chờ trạng thái loading; khách chưa đăng nhập chuyển /login; sai role hiển thị 403. 403 trên giao diện không nhất thiết là HTTP 403 của document HTML. Express phải xác thực/authorize độc lập.
+- Không dùng Client Guard để bảo vệ dữ liệu nhạy cảm trong Server Component. Dữ liệu nghiệp vụ phải lấy qua API bảo vệ ở Backend.
+- Test routes/UI tạm thời sẽ được dọn; giữ các trang tài khoản/dashboard khung và lớp bảo vệ.
 
 ## 5. Authentication request flow
 
@@ -97,7 +110,9 @@ Access Token chỉ được giữ trong bộ nhớ ứng dụng; không lưu tro
 4. Backend lấy Role hiện tại từ Database và gắn thông tin an toàn vào `req.user`.
 5. Authorization/ownership middleware tiếp tục kiểm tra quyền phù hợp với endpoint.
 
-Khi Access Token hết hạn, Client gọi endpoint refresh bằng cookie credentials. Cần single-flight refresh ở Client để tránh nhiều request refresh đồng thời.
+Khi protected GET nhận 401, Client dùng single-flight refresh với cookie credentials rồi retry tối đa một lần. Không refresh khi 403 hoặc public/auth endpoint. Các thao tác ghi chỉ bật retry sau khi xác nhận backend từ chối 401 trước side effect. Token/service version ngăn request cũ retry bằng phiên mới. Logout chặn refresh mới, chờ login/refresh đang chạy rồi gọi API logout; giới hạn hiện tại là cùng một tab.
+
+Phase 3 dự kiến bổ sung module Seller Application theo routes → middleware → controller → service → models. Approval cần transaction thống nhất application, role và Store theo policy đã chốt. Chưa tạo module/Model mới.
 
 ## 6. Database topology
 

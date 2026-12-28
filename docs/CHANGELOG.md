@@ -2,6 +2,47 @@
 
 Các thay đổi đáng kể về kiến trúc, nghiệp vụ, schema, API và bảo mật được ghi tại đây. Không dùng file này thay cho Git history.
 
+# 2026-12-28 — Authentication Frontend, Protected Routes & RBAC
+
+## Thay đổi đã triển khai theo quá trình làm việc
+
+- Login UI: màu chữ rõ trong Dark Mode, tích hợp Auth Context.
+- `server/src/middlewares/auth.middleware.js`: req.user bổ sung fullName; `GET /api/users/me` thống nhất AuthUser.
+- `client/src/services/{api,auth.service,token.service}.ts`: protected request opt-in, ApiError, token/session version, single-flight, GET retry tối đa một lần; không refresh khi 403 hoặc public/auth API.
+- `client/src/features/auth/auth.context.tsx`: AuthProvider/useAuth, restore session, logout và listener khi phiên bị xóa.
+- Logout chặn refresh mới và chờ request login/refresh đang chạy trước khi logout; xử lý kết quả đến muộn trong cùng tab.
+- `client/src/features/auth/require-auth.tsx`, route group `(protected)`: account, customer, seller, admin; trang Account tách Client component/Server wrapper để xử lý Instant Navigation validation của Next.js.
+- `server/src/modules/users/user.route.js`: bổ sung customer test API; giữ admin/seller API kiểm thử.
+- Không thay đổi stack Next.js/Express/MongoDB hoặc mô hình token. Không migration database ở bước Authentication này.
+
+## Kiểm thử được người phát triển xác nhận (local)
+
+- Login và getMe: 200, đầy đủ id/fullName/email/role.
+- Reload: refresh 200 + me 200.
+- Logout thường/race condition với refresh: PASS, đăng nhập lại thành công.
+- 5 request protected 401, một refresh, 5 fulfilled; refresh thất bại cho 5 rejected và đăng nhập lại được.
+- Backend RBAC Admin/Customer; lỗi route Customer đã được khắc phục sau khi khởi động lại Backend.
+- Frontend RBAC: PASS theo xác nhận người phát triển.
+- Các test mô phỏng trong phiên hỗ trợ: 6/6 Logout, 8/8 Auto Refresh/Retry, 12/12 tổ hợp role middleware. Không đồng nhất với kiểm thử tích hợp trên máy local.
+
+## Chốt phiên làm việc — 28/12/2026
+
+- **Điểm dừng:** Phase 2 — Auth Context, Protected Routes & RBAC.
+- **Kết quả đã xác nhận:** Login, Current User API, Session Restoration, Logout và race condition cùng tab, Automatic Refresh & Limited Retry (5 fulfilled khi refresh thành công; 5 rejected khi refresh thất bại và đăng nhập lại được), Frontend RBAC và Backend RBAC Admin/Customer.
+- **Phạm vi chưa xác nhận:** Register UI, positive case Seller, kiểm tra guest API 401 nếu chưa thực hiện, authentication liên tab, dọn các nút/route kiểm thử và log debug. Không đánh dấu toàn bộ các hạng mục còn lại là Completed.
+- **Quyết định:** dừng phát triển tại Phase 2 hôm nay; Phase 3 chỉ ở trạng thái chuẩn bị thiết kế. Chưa tạo SellerApplication/Store Model, chưa triển khai API nghiệp vụ, chưa migration Database.
+- **Phiên tiếp theo (dự kiến 29/12/2026):** bắt đầu Phase 3 — Seller Registration & Approval; xác nhận các policy MVP ở BUSINESS_RULES.md mục 2.1 (cardinality User–Store, hồ sơ pending/rejected, thông tin hồ sơ và quy tắc phê duyệt) trước khi triển khai SellerApplication Model và indexes. Nếu dọn mã kiểm thử chưa xong, hoàn tất và kiểm tra hồi quy trước.
+- **Nguyên tắc tiếp tục:** giữ Modular Monolith, MongoDB/Mongoose, access token in memory, refresh cookie HttpOnly, Backend là nguồn phân quyền cuối cùng; triển khai theo từng file hoặc nhóm liên quan, kiểm thử rồi mới chuyển bước.
+
+## Pending / bước tiếp theo
+
+- Dọn nút test getMe/refresh/logout/RBAC, route test-refresh và console.log debug; chưa xác nhận đã dọn.
+- Register UI, positive case Seller, kiểm thử guest API 401 nếu chưa thực hiện, multi-tab authentication, production hardening.
+- Rà soát route POST /api/products prototype công khai trong mã nguồn ban đầu.
+- Phase 3 — Seller Registration & Approval: policy MVP trong BUSINESS_RULES.md mục 2.1 và contract/schema đề xuất đang chờ duyệt. Chưa tạo SellerApplication/Store Model hoặc thay đổi dữ liệu.
+
+> Bản ghi dựa trên các kết quả đã được người phát triển báo cáo trong cuộc trao đổi. RAR ban đầu không chứa những thay đổi local sau đó; cần đối chiếu trước khi ghi đè tài liệu local.
+
 # 2026-12-14 – Authentication Frontend: Single-flight Refresh
 
 ## 1. Công việc hoàn thành

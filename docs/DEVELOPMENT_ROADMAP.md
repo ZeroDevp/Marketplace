@@ -23,26 +23,28 @@
 
 ## Giai đoạn 1 — Authentication Frontend
 
-**Trạng thái:** Planned / bước tiếp theo.
+**Trạng thái:** Implemented / Tested phần Login và session (cùng tab); Register UI và kiểm tra liên tab chưa xác nhận.
 
-1. Xác nhận cấu trúc và biến môi trường Client.
-2. Xây API client (`client/src/services/api.ts`).
-3. Xây Auth service (`auth.service.ts`).
-4. Quản lý Access Token trong memory.
-5. Tự refresh khi Access Token hết hạn; single-flight và retry giới hạn.
-6. Register/Login UI.
-7. Logout và lấy current user.
-8. Kiểm thử cookie credentials, refresh, reload và session expiry.
+- [x] API Client, Auth Service, Token Service, Access Token in memory.
+- [x] Login UI và Current User API.
+- [x] Automatic refresh, single-flight, retry tối đa một lần cho GET được bảo vệ.
+- [x] Kiểm thử 5 request đồng thời, refresh thất bại, reload, logout và race condition cùng tab (người phát triển xác nhận).
+- [ ] Register UI, kiểm thử liên tab, hardening production.
 
 ## Giai đoạn 2 — Auth Context and RBAC
 
-- Auth state/current user.
-- Route protection và loading state.
-- Customer/Seller/Admin presentation guards.
-- Backend role middleware.
-- Kiểm thử trực tiếp API để bảo đảm Frontend bypass không vượt quyền.
+**Trạng thái:** Implemented / Tested Admin và Customer; còn positive case Seller và dọn kiểm thử.
+
+- [x] AuthProvider, useAuth, session restoration.
+- [x] RequireAuth, Protected Route Group và loading state.
+- [x] Customer/Seller/Admin presentation guards; người phát triển xác nhận Frontend RBAC.
+- [x] Backend role middleware, kiểm thử Admin/Customer với API role tương ứng và quyền bị từ chối.
+- [ ] Positive case Seller (sau khi có Seller được phê duyệt hợp lệ); kiểm thử guest API 401 nếu chưa xác nhận.
+- [ ] Dọn test buttons/route/debug tạm thời; rà soát POST /api/products prototype, chưa có ownership.
 
 ## Giai đoạn 3 — Seller Registration & Approval
+
+**Trạng thái:** Planning / chờ chủ dự án chốt policy tại BUSINESS_RULES.md mục 2.1. Chưa lập trình Model hoặc API nghiệp vụ mới.
 
 - Chốt policy hồ sơ: fields, sửa hồ sơ, gửi lại, duplicate application.
 - SellerApplication Model và indexes.

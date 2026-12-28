@@ -82,6 +82,19 @@ Invalid credentials: HTTP 401. Blocked account: HTTP 403.
 - Clear cookie với cùng các thuộc tính path/security/sameSite.
 - Response thành công hiện dùng `success: true`, `message: "Logout successful"`.
 
+### 2.5. Current User và API kiểm thử RBAC (đã triển khai theo xác nhận)
+
+| Method | Path | Auth / Role | Kết quả thành công |
+|---|---|---|---|
+| GET | `/api/users/me` | Bearer, active User | 200, data: id, fullName, email, role |
+| GET | `/api/users/customer` | Bearer, customer | 200, Welcome Customer |
+| GET | `/api/users/seller` | Bearer, seller | 200, Welcome Seller |
+| GET | `/api/users/admin` | Bearer, admin | 200, Welcome Admin |
+
+- Thiếu/sai/hết hạn Access Token hoặc User không active: 401; role không phù hợp: 403.
+- RBAC Admin/Customer được người phát triển xác nhận thành công. Positive case Seller chưa xác nhận trên tài khoản Seller hợp lệ.
+- Các endpoint role là API kiểm thử, không phải dữ liệu dashboard nghiệp vụ chính thức. Giữ hoặc bỏ theo quyết định dọn dẹp; có thể dùng lại để kiểm thử Seller.
+
 ## 3. Các endpoint hạ tầng hiện có
 
 | Method | Path | Mục đích |
@@ -105,6 +118,19 @@ Các nhóm dưới đây là kế hoạch, không phải endpoint đã tồn t�
 | Payments | Tạo payment attempt, xác minh callback/webhook, xem trạng thái |
 | Reviews | Customer đủ điều kiện tạo/xem review |
 | Notifications | Người dùng xem/đánh dấu đã đọc thông báo của mình |
+
+### 4.1. Seller Application — contract đề xuất (chưa duyệt/chưa triển khai)
+
+| Method | Path | Quyền |
+|---|---|---|
+| POST | `/api/seller-applications` | Customer active, tự nộp |
+| GET | `/api/seller-applications/mine` | Customer/Seller, chỉ hồ sơ bản thân |
+| GET | `/api/admin/seller-applications` | Admin, list có pagination/filter status |
+| GET | `/api/admin/seller-applications/:id` | Admin |
+| POST | `/api/admin/seller-applications/:id/approve` | Admin |
+| POST | `/api/admin/seller-applications/:id/reject` | Admin; reason bắt buộc |
+
+Dự kiến 201 cho nộp thành công; 200 cho đọc/xét duyệt; 400 validation/ObjectId; 401 auth; 403 sai role; 404 hồ sơ không tồn tại; 409 trùng hồ sơ hoặc không còn pending. Request submit dự kiến chỉ cho storeName, storeDescription, contactPhone; review lấy danh tính Admin từ req.user. Chi tiết Zod/response/pagination và đường dẫn phải được duyệt trước khi tạo routes.
 
 ## 5. API contract requirements
 

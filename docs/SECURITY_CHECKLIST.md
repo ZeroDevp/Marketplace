@@ -1,6 +1,6 @@
 # Security Checklist
 
-> Trạng thái phản ánh những gì đã được cung cấp/xác nhận đến 2026-12-13. Chưa đánh dấu PASS nếu chưa có bằng chứng kiểm thử cụ thể.
+> Trạng thái phản ánh những gì đã được cung cấp/xác nhận đến 2026-12-28. Chưa đánh dấu PASS nếu chưa có bằng chứng kiểm thử cụ thể.
 
 ## 1. Authentication
 
@@ -16,15 +16,21 @@
 - [x] Logout thu hồi session hiện tại.
 - [x] Refresh Token hết hạn bị từ chối.
 - [x] Tài khoản blocked không refresh được.
-- [ ] Frontend single-flight refresh đã triển khai và kiểm thử.
-- [ ] Kiểm thử nhiều request đồng thời cùng refresh.
+- [x] Frontend single-flight refresh đã triển khai và kiểm thử trong cùng một tab.
+- [x] Kiểm thử nhiều request đồng thời cùng refresh (5 request, một refresh, 5 fulfilled).
+- [x] Automatic refresh protected GET và retry giới hạn; refresh thất bại, 5 rejected và đăng nhập lại được.
+- [x] Logout thường và race condition refresh/logout trong cùng tab (người phát triển xác nhận).
+- [ ] Kiểm thử liên tab và chính sách session khi mất mạng; chưa hoàn thành.
 
 ## 2. Authorization and ownership
 
 - [x] Authentication middleware đọc Bearer token.
 - [x] Protected request kiểm tra User tồn tại và active theo code đã cung cấp.
 - [x] Role mới nhất lấy từ Database, không dựa vào Role trong token.
-- [ ] Role middleware cho customer/seller/admin được triển khai và kiểm thử end-to-end.
+- [x] Role middleware đã triển khai; Admin/Customer được người phát triển xác nhận kiểm thử API và Frontend RBAC.
+- [ ] Kiểm thử end-to-end Seller với tài khoản được phê duyệt hợp lệ; guest API 401 nếu chưa kiểm thử.
+- [ ] Dọn route/UI kiểm thử tạm thời và log debug.
+- [ ] Rà soát/vô hiệu hóa POST /api/products prototype nếu còn công khai; chỉ bật lại sau Store ownership.
 - [ ] Store ownership checks được triển khai và kiểm thử.
 - [ ] Order/SellerOrder ownership checks được triển khai và kiểm thử.
 - [ ] Seller chỉ được thao tác dữ liệu Store của mình.

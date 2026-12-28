@@ -29,6 +29,19 @@ Các Role hợp lệ:
 
 Chi tiết về gửi lại hồ sơ, sửa hồ sơ pending/rejected và điều kiện tái đăng ký cần được chốt trước khi triển khai.
 
+### 2.1. Đề xuất policy MVP — chờ chủ dự án xác nhận (chưa phải quyết định cuối cùng)
+
+- Customer active được nộp hồ sơ của chính mình; không nhận userId, role, status hoặc reviewer từ Client.
+- Một hồ sơ pending hoặc approved tối đa trên mỗi User; không sửa/hủy hồ sơ pending trong MVP.
+- Rejected giữ lịch sử, lý do và reviewer; Customer được gửi hồ sơ mới, không ghi đè hồ sơ cũ.
+- Hồ sơ dự kiến: storeName (2–100 ký tự), storeDescription (10–500 ký tự), contactPhone (bắt buộc; chuẩn hóa/validation cụ thể khi đặc tả). Không yêu cầu upload giấy tờ trong MVP.
+- Mỗi Seller sở hữu một Store trong MVP; slug do Backend sinh và bảo đảm unique.
+- Approve chỉ khi hồ sơ pending và User còn active/customer; một transaction tạo Store, cấp role seller và cập nhật hồ sơ approved, reviewedBy, reviewedAt, tham chiếu Store. Store có trạng thái active khi approve thành công.
+- Reject chỉ khi pending; lý do bắt buộc, User vẫn customer, không tạo Store. Cả approve/reject lặp lại trả conflict.
+- Customer xem hồ sơ chính mình; Seller được xem lại hồ sơ của mình sau phê duyệt; Admin xem/xét duyệt. Role mới chỉ lấy từ Backend; Client cần gọi getMe để cập nhật AuthContext.
+
+Chủ dự án cần duyệt các lựa chọn trên trước khi code. Chính sách Seller/Admin có được mua hàng như Customer hay không vẫn chưa chốt.
+
 ## 3. Store ownership
 
 - Seller sở hữu hoặc được gán quyền quản lý Store theo quan hệ được Backend xác thực.

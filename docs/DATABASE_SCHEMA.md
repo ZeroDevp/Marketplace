@@ -56,6 +56,25 @@ Các collection sau là kế hoạch nghiệp vụ, không được hiểu là M
 
 `Addresses` hiện được định hướng là dữ liệu nhúng trong User; cấu trúc field chi tiết chưa được xác nhận.
 
+### 3.1. SellerApplication và Store — thiết kế đề xuất, chưa tạo Model
+
+| SellerApplication field | Kiểu / quy tắc dự kiến |
+|---|---|
+| userId | ObjectId ref User, lấy từ auth |
+| storeName | String, trim, required |
+| storeDescription | String, trim, required |
+| contactPhone | String, required |
+| status | pending / approved / rejected, default pending |
+| reviewedBy | ObjectId ref User (Admin), null khi pending |
+| reviewedAt | Date, null khi pending |
+| rejectionReason | String, chỉ có khi rejected |
+| approvedStoreId | ObjectId ref Store, chỉ có khi approved |
+| timestamps | createdAt, updatedAt |
+
+- Đề xuất unique index có điều kiện theo userId cho trạng thái pending/approved để chống hồ sơ đồng thời; rejected được lưu lịch sử. Chọn cú pháp index phù hợp phiên bản MongoDB khi triển khai.
+- Store dự kiến ownerId (unique nếu policy một Store/Seller được duyệt), name, slug unique do server sinh, description, contactPhone, status và timestamps.
+- Approval transaction: điều kiện application pending, User active/customer; tạo Store và cập nhật User + SellerApplication cùng transaction. Unique indexes chống tạo trùng Store và hồ sơ. Không tạo Model trước khi policy được xác nhận.
+
 ## 4. Quan hệ nghiệp vụ dự kiến
 
 ```text

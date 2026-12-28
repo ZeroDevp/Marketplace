@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { login, type AuthUser } from "../../services/auth.service";
+import { useAuth } from "@/features/auth/auth.context";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -10,26 +10,40 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const [user, setUser] = useState<AuthUser | null>(null);
+  const { user, status, login, logout, isLoggingOut, logoutError } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
+    if (isLoading || status === "loading" || isLoggingOut || logoutError) {
+      return;
+    }
+
     setError("");
-    setUser(null);
     setIsLoading(true);
 
     try {
-      const authenticatedUser = await login(email.trim(), password);
+      await login(email.trim(), password);
 
-      setUser(authenticatedUser);
+      setPassword("");
+      setShowPassword(false);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Đã xảy ra lỗi, vui lòng thử lại.",
       );
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    setError("");
+
+    try {
+      await logout();
+    } catch {
+      // Lỗi đăng xuất đã được lưu trong Auth Context.
     }
   };
 
@@ -63,7 +77,7 @@ export default function LoginPage() {
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               placeholder="example@gmail.com"
-              className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
             />
           </div>
 
@@ -86,7 +100,7 @@ export default function LoginPage() {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 placeholder="Nhập mật khẩu"
-                className="w-full rounded-lg border border-slate-300 px-4 py-3 pr-16 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 pr-16 text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
               />
 
               <button
@@ -112,10 +126,19 @@ export default function LoginPage() {
           {/* Submit */}
           <button
             type="submit"
-            disabled={isLoading}
+            disabled={
+              isLoading ||
+              status === "loading" ||
+              isLoggingOut ||
+              Boolean(logoutError)
+            }
             className="w-full rounded-lg bg-slate-900 px-4 py-3 font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {isLoading ? "Đang đăng nhập..." : "Đăng nhập"}
+            {status === "loading"
+              ? "Đang kiểm tra phiên..."
+              : isLoading
+                ? "Đang đăng nhập..."
+                : "Đăng nhập"}
           </button>
         </form>
 
@@ -125,12 +148,36 @@ export default function LoginPage() {
             role="status"
             className="mt-6 rounded-lg bg-green-50 p-4 text-sm text-green-700"
           >
-            <p className="font-semibold">Đăng nhập thành công!</p>
+            <p className="font-semibold">Bạn đã đăng nhập!</p>
 
             <p className="mt-2">Xin chào: {user.fullName}</p>
             <p>Email: {user.email}</p>
             <p>Vai trò: {user.role}</p>
           </div>
+        )}
+        {/* Logout */}
+        {(user || isLoggingOut || logoutError) && (
+          <button
+            type="button"
+            onClick={handleLogout}
+            disabled={isLoggingOut || isLoading}
+            className="mt-4 w-full rounded-lg bg-red-600 px-4 py-3 font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isLoggingOut
+              ? "Đang đăng xuất..."
+              : logoutError
+                ? "Thử đăng xuất lại"
+                : "Đăng xuất"}
+          </button>
+        )}
+
+        {logoutError && (
+          <p
+            role="alert"
+            className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-600"
+          >
+            {logoutError}
+          </p>
         )}
       </section>
     </main>
